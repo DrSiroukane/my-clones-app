@@ -1,0 +1,12 @@
+# Signing keys must never be committed: this repository is public.
+*.jks
+*.keystore
+*.p12
+*.key
+key.bin
+keys/
+
+build/
+test/out/
+*.idsig
+bundletool*.jar
