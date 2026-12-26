@@ -1,22 +1,21 @@
-package app.myclones;
+package app.myclones.web;
 
 import android.app.Activity;
-import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Message;
-import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.RenderProcessGoneDetail;
@@ -28,83 +27,59 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.Locale;
 
-/** One copy on screen: its website, full screen, with its own login. */
-public class SpaceActivity extends Activity {
+/** One website with its own login. Android keeps each app's data apart, so each web copy has its own account. */
+public final class WebActivity extends Activity {
     private static final int FILES = 1;
 
-    /** The copy whose login this process holds. Android allows only one per process. */
-    private static String bound;
-
-    private Space space;
-    private String site;
     private FrameLayout frame;
     private WebView web;
     private ProgressBar bar;
     private View problem;
+    private String home = "about:blank", site = "";
     private ValueCallback<Uri[]> waitingForFiles;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        String name = getClass().getName();
-        space = Spaces.inSlot(this, Integer.parseInt(name.substring(name.lastIndexOf("$S") + 2)));
-        if (space == null || !bind(space.id)) {
-            Toast.makeText(this, space == null ? "This copy was removed." : "This copy couldn't be opened safely. Try again.", Toast.LENGTH_LONG).show();
-            space = null;
-            finishAndRemoveTask();
-            return;
-        }
-        site = WebAddress.host(space.url);
-        setContentView(R.layout.space);
-        frame = (FrameLayout) findViewById(R.id.frame);
-        bar = (ProgressBar) findViewById(R.id.bar);
-        problem = findViewById(R.id.problem);
-        ((TextView) findViewById(R.id.problem_text)).setText("Can't reach " + site + ". Check your connection and try again.");
-        findViewById(R.id.again).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                problem.setVisibility(View.GONE);
-                web.reload();
-            }
-        });
-        tip();
-        build();
-        String link = getIntent().getStringExtra("link");
-        if (state != null && web.restoreState(state) != null) return;
-        web.loadUrl(link != null ? link : space.url);
-    }
-
-    /**
-     * Points this process at the copy's own folder. If that can't be done the copy must not open,
-     * because it would show another copy's login.
-     */
-    private static synchronized boolean bind(String id) {
-        if (bound != null) return bound.equals(id);
         try {
-            WebView.class.getMethod("setDataDirectorySuffix", String.class).invoke(null, id); // public since Android 9
-            bound = id;
-            return true;
-        } catch (Exception e) {
-            Log.e("MyClones", "bind", e);
-            return false;
+            ActivityInfo me = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
+            home = me.metaData.getString("home", home);
+        } catch (PackageManager.NameNotFoundException impossible) {
+            throw new IllegalStateException(impossible);
         }
+        site = host(home);
+        if (site.startsWith("www.")) site = site.substring(4);
+
+        frame = new FrameLayout(this);
+        frame.setFitsSystemWindows(true);
+        setContentView(frame);
+        build();
+
+        String link = handedOver(getIntent());
+        if (link != null) web.loadUrl(link);
+        else if (state == null || web.restoreState(state) == null) web.loadUrl(home);
     }
 
     private void build() {
+        frame.removeAllViews();
         web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.web));
-        frame.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
+        web.setBackgroundColor(getColor(R.color.page));
+        frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setVisibility(View.GONE);
+        frame.addView(bar, new FrameLayout.LayoutParams(-1, dp(4), Gravity.TOP));
+        problem = problemView();
+        problem.setVisibility(View.GONE);
+        frame.addView(problem, new FrameLayout.LayoutParams(-1, -1));
+
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -123,70 +98,75 @@ public class SpaceActivity extends Activity {
         });
     }
 
-    // ---- the sign-in tip ----
-
-    private File tipClosed() {
-        return new File(Spaces.folder(this, space.id), "tip-closed");
-    }
-
-    private void tip() {
-        final View tip = findViewById(R.id.tip);
-        tip.setVisibility(tipClosed().exists() ? View.GONE : View.VISIBLE);
-        findViewById(R.id.tip_close).setOnClickListener(new View.OnClickListener() {
+    private View problemView() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(32), dp(32), dp(32), dp(32));
+        box.setBackgroundColor(getColor(R.color.page));
+        TextView t = new TextView(this);
+        t.setText("Can't reach " + site + ". Check your connection and try again.");
+        t.setTextSize(17);
+        t.setTextColor(getColor(R.color.ink));
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        Button b = new Button(this);
+        b.setText("Try again");
+        b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                closeTip();
+                problem.setVisibility(View.GONE);
+                web.reload();
             }
         });
-        findViewById(R.id.tip_paste).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                ClipData clip = ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip();
-                String link = clip == null || clip.getItemCount() == 0 ? null
-                        : WebAddress.find(clip.getItemAt(0).coerceToText(SpaceActivity.this));
-                if (link == null) {
-                    Toast.makeText(SpaceActivity.this, "Copy the link in the email first.", Toast.LENGTH_LONG).show();
-                } else {
-                    web.loadUrl(link);
-                    closeTip();
-                }
-            }
-        });
-    }
-
-    private void closeTip() {
-        findViewById(R.id.tip).setVisibility(View.GONE);
-        try {
-            if (!tipClosed().createNewFile()) Log.i("MyClones", "tip was already closed");
-        } catch (IOException e) {
-            Log.w("MyClones", "tip", e);
-        }
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(20);
+        box.addView(b, p);
+        return box;
     }
 
     // ---- links ----
 
+    /** A link passed on by My Clones. Only this site's own pages are accepted, whoever sends it. */
+    private String handedOver(Intent i) {
+        if (i == null || !"app.myclones.web.OPEN".equals(i.getAction()) || i.getData() == null) return null;
+        String url = i.getData().toString();
+        return url.startsWith("https://") && ours(url) ? url : null;
+    }
+
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        String link = i.getStringExtra("link");
-        if (space != null && link != null) {
-            problem.setVisibility(View.GONE);
-            web.loadUrl(link);
-        }
+        String link = handedOver(i);
+        if (link != null) web.loadUrl(link);
+    }
+
+    private static String host(String url) {
+        String h = Uri.parse(url).getHost();
+        return h == null ? "" : h.toLowerCase(Locale.ROOT);
+    }
+
+    private boolean ours(String url) {
+        String h = host(url);
+        return h.equals(site) || h.endsWith("." + site);
     }
 
     /** True when the page must not load the address itself. */
     private boolean divert(String url) {
         String scheme = String.valueOf(Uri.parse(url).getScheme()).toLowerCase(Locale.ROOT);
         if (scheme.equals("https") || scheme.equals("http")) {
-            if (!WebAddress.googleButton(url)) return false;
-            if (!isFinishing()) {
-                new AlertDialog.Builder(this).setTitle("Use your email address instead")
-                        .setMessage("Google doesn't allow its sign-in button inside apps like this one. Type your email address "
-                                + "on the sign-in page instead.")
-                        .setPositiveButton("OK", null).show();
-            }
+            if (!host(url).equals("accounts.google.com")) return false;
+            googleNote();
             return true;
         }
         if (scheme.equals("mailto") || scheme.equals("tel") || scheme.equals("sms")) outside(url);
         return !scheme.equals("about") && !scheme.equals("blob") && !scheme.equals("data") && !scheme.equals("javascript");
+    }
+
+    private void googleNote() {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this).setTitle("Use your email address instead")
+                .setMessage("Google doesn't allow its sign-in button inside apps like this one. Type your Gmail address in the email field "
+                        + "on the sign-in page, and use the link or code you get by email.")
+                .setPositiveButton("OK", null).show();
     }
 
     private void outside(String url) {
@@ -210,14 +190,14 @@ public class SpaceActivity extends Activity {
             if (request.isForMainFrame()) problem.setVisibility(View.VISIBLE);
         }
 
-        /** Android may stop a page to free memory. Without this the whole copy would close. (Android 8 and newer) */
+        /** Android may stop a page to free memory. Without this the whole app would close. (Android 8 and newer) */
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
             if (v != web) return true;
             String at = web.getUrl();
             frame.removeView(web);
             web.destroy();
             build();
-            web.loadUrl(at != null && WebAddress.within(at, site) ? at : space.url);
+            web.loadUrl(at != null && ours(at) ? at : home);
             return true;
         }
     }
@@ -228,33 +208,10 @@ public class SpaceActivity extends Activity {
             bar.setVisibility(percent < 100 ? View.VISIBLE : View.GONE);
         }
 
-        @Override public void onReceivedIcon(WebView v, Bitmap icon) {
-            if (icon == null || icon.getWidth() < 32 || v.getUrl() == null || !WebAddress.within(v.getUrl(), site)) return;
-            if (!Icons.known(SpaceActivity.this, space)) Icons.keep(SpaceActivity.this, space, icon);
-        }
-
-        /** The larger picture that sites offer for home screens. */
-        @Override public void onReceivedTouchIconUrl(WebView v, final String url, boolean precomposed) {
-            final File done = new File(Spaces.folder(SpaceActivity.this, space.id), "icon-large");
-            if (done.exists() || !url.startsWith("https://") || v.getUrl() == null || !WebAddress.within(v.getUrl(), site)) return;
-            new Thread(new Runnable() {
-                @Override public void run() {
-                    Bitmap b = picture(url);
-                    if (b == null) return;
-                    Icons.keep(getApplicationContext(), space, b);
-                    try {
-                        if (done.createNewFile()) Log.i("MyClones", "icon saved");
-                    } catch (IOException e) {
-                        Log.w("MyClones", "icon", e);
-                    }
-                }
-            }, "icon").start();
-        }
-
         /** Links that ask for a new tab: this site's stay here, everything else opens in the browser. */
         @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean tapped, Message result) {
             if (!tapped) return false;
-            final WebView probe = new WebView(SpaceActivity.this);
+            final WebView probe = new WebView(WebActivity.this);
             probe.setWebViewClient(new WebViewClient() {
                 private boolean used;
 
@@ -262,7 +219,7 @@ public class SpaceActivity extends Activity {
                     if (used || url.startsWith("about:")) return used;
                     used = true;
                     if (!divert(url)) {
-                        if (WebAddress.within(url, site)) web.loadUrl(url);
+                        if (ours(url)) web.loadUrl(url);
                         else outside(url);
                     }
                     frame.post(new Runnable() {
@@ -292,30 +249,6 @@ public class SpaceActivity extends Activity {
                 waitingForFiles = null;
                 return false;
             }
-        }
-    }
-
-    private static Bitmap picture(String url) {
-        try {
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(10000);
-            InputStream in = c.getInputStream();
-            try {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                    if (out.size() > 1000000) return null;
-                }
-                return BitmapFactory.decodeByteArray(out.toByteArray(), 0, out.size());
-            } finally {
-                in.close();
-                c.disconnect();
-            }
-        } catch (IOException e) {
-            return null;
         }
     }
 
@@ -359,39 +292,35 @@ public class SpaceActivity extends Activity {
     // ---- everyday behaviour ----
 
     @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        if (web.canGoBack()) web.goBack();
+        else moveTaskToBack(true);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (web != null) web.saveState(out);
+        web.saveState(out);
     }
 
     @Override protected void onPause() {
-        if (web != null) {
-            CookieManager.getInstance().flush();
-            web.onPause();
-        }
+        CookieManager.getInstance().flush();
+        web.onPause();
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (web == null) return;
         web.onResume();
-        Space now = Spaces.inSlot(this, space.slot); // it may have been renamed
-        if (now != null && now.id.equals(space.id)) space = now;
-        setTaskDescription(new ActivityManager.TaskDescription(space.name, Icons.draw(this, space, true)));
     }
 
     @Override protected void onDestroy() {
         if (waitingForFiles != null) waitingForFiles.onReceiveValue(null);
         waitingForFiles = null;
-        if (web != null) {
-            frame.removeView(web);
-            web.destroy();
-        }
+        frame.removeAllViews();
+        web.destroy();
         super.onDestroy();
+    }
+
+    private int dp(int n) {
+        return Math.round(n * getResources().getDisplayMetrics().density);
     }
 }

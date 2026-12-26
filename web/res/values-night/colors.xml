@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#141413</color>
+    <color name="ink">#E6EFEB</color>
+    <color name="accent">#4FD1A5</color>
+    <bool name="light_bars">false</bool>
+</resources>

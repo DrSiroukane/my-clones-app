@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">My Clones</string>
-    <string name="add">Add copy</string>
-    <string name="empty">Tap Add copy to make your first one. Each copy has its own login and stays inside this app.</string>
+    <string name="add_app">Add app</string>
+    <string name="search">Search apps</string>
+    <string name="empty">Tap Add app to make your first copy. Each copy is its own app with its own login.</string>
+    <string name="update_all">Update copies</string>
+    <string name="choose">Choose an app to copy</string>
+    <string name="nothing_found">No app matches that name.</string>
     <string name="send_link">Open in a copy</string>
 </resources>
