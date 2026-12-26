@@ -21,7 +21,7 @@ import app.myclones.engine.LinkHelper;
 /** One-time setup that makes browser sign-ins come back to the copy that started them. */
 public final class SignInActivity extends Activity {
     private String clone, original, label, app, helper, helperName;
-    private int number;
+    private int number, left;
     private final JobDialog job = new JobDialog(this, new Runnable() {
         @Override public void run() {
             fill();
@@ -72,6 +72,7 @@ public final class SignInActivity extends Activity {
         ViewGroup steps = (ViewGroup) findViewById(R.id.steps);
         steps.removeAllViews();
         number = 1;
+        left = 0;
         final boolean ready = Clones.installed(getPackageManager(), helper) != null;
         step(steps, true, "Install " + helperName, "A tiny app that receives " + app + "'s links and passes them to My Clones.",
                 ready ? "Done" : null, ready ? "Install again" : "Install", new View.OnClickListener() {
@@ -84,7 +85,11 @@ public final class SignInActivity extends Activity {
                         Cloner.get(SignInActivity.this).add(i);
                     }
                 });
-        if (!ready) return;
+        if (!ready) {
+            left = 3;
+            summary();
+            return;
+        }
 
         linksOff(steps, original, "the original " + app, true);
         for (Clones.Item i : Clones.all(this)) if (i.original.equals(original)) linksOff(steps, i.clone, i.label, false);
@@ -94,10 +99,11 @@ public final class SignInActivity extends Activity {
                         ? "Nothing to switch on here. When Android asks which app to open, choose " + helperName + " and Always."
                         : "Turn on Open supported links, tap Add link, and tick every web address. "
                         + "If Android ever asks which app to open, choose " + helperName + " and Always.",
-                mine == null || mine.addresses == 0 ? null : !mine.takesLinks() ? "Not on yet"
-                        : mine.active == mine.addresses ? "Done" : mine.active + " of " + mine.addresses + " addresses on",
+                mine == null || mine.addresses == 0 ? null : !mine.takesLinks() ? "no address is ticked yet"
+                        : mine.active == mine.addresses ? "Done" : mine.active + " of " + mine.addresses + " addresses are ticked",
                 "Open setting", settings(helper));
 
+        summary();
         boolean watching = RouteActivity.mayWatch(this);
         step(steps, true, "Let it pick the copy for you", "Optional. With usage access, My Clones sees which app you used last and picks the right copy. "
                         + "Without it, it goes by the copy you last opened from its grid, or asks. This stays on your phone: My Clones can't use the internet.",
@@ -130,6 +136,15 @@ public final class SignInActivity extends Activity {
                 });
     }
 
+    /** Says at the top whether a sign-in will already come back to the right place. */
+    private void summary() {
+        TextView v = (TextView) findViewById(R.id.summary);
+        v.setText(left == 0 ? "Ready. You can sign in now."
+                : left == 1 ? "1 step left. Until it's done, sign-ins go to the original " + app + "."
+                : left + " steps left. Until they're done, sign-ins go to the original " + app + ".");
+        v.setTextColor(getColor(left == 0 ? R.color.accent : R.color.todo));
+    }
+
     /** A copy only gets a step when it is actually in the way; the original always does. */
     private void linksOff(ViewGroup steps, String pkg, String name, boolean always) {
         if (Clones.installed(getPackageManager(), pkg) == null) return;
@@ -137,7 +152,7 @@ public final class SignInActivity extends Activity {
         boolean on = s != null && s.takesLinks();
         if (!always && !on) return;
         step(steps, true, "Turn off links in " + name, "Turn off Open supported links, and leave it off.",
-                s == null ? null : on ? "Still on" : "Done", "Open setting", settings(pkg));
+                s == null ? null : on ? "it's still on" : "Done", "Open setting", settings(pkg));
     }
 
     private void step(ViewGroup into, boolean numbered, String name, String text, String state, String button, View.OnClickListener action) {
@@ -146,7 +161,10 @@ public final class SignInActivity extends Activity {
         ((TextView) v.findViewById(R.id.text)).setText(text);
         TextView s = (TextView) v.findViewById(R.id.state), b = (TextView) v.findViewById(R.id.button);
         s.setVisibility(state == null ? View.GONE : View.VISIBLE);
-        s.setText(state == null ? "" : state);
+        boolean done = "Done".equals(state);
+        s.setText(state == null ? "" : done ? "\u2713 Done" : "To do: " + state);
+        s.setTextColor(getColor(done ? R.color.accent : R.color.todo));
+        if (state != null && !done) left++;
         b.setVisibility(button == null ? View.GONE : View.VISIBLE);
         b.setText(button == null ? "" : button);
         b.setOnClickListener(action);

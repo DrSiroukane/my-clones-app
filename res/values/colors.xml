@@ -6,6 +6,7 @@
     <color name="ink_soft">#55665F</color>
     <color name="line">#A9B8B2</color>
     <color name="accent">#0B7A5E</color>
+    <color name="todo">#9A4B00</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="press">#1F0B7A5E</color>
     <color name="icon_back">#0B5E4A</color>
