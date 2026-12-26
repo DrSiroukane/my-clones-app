@@ -12,18 +12,22 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.myclones.engine.WebCopy;
+
 /** The list of copies made on this phone. */
 final class Clones {
     static final class Item {
         String clone, original, label;
         int number;
         boolean simple;
+        /** Address of a web copy; null for a copy of an app. */
+        String url;
         /** Not a copy but a link helper being installed; never saved in the list. */
         boolean helper;
 
         JSONObject json() throws JSONException {
             return new JSONObject().put("clone", clone).put("original", original).put("label", label)
-                    .put("number", number).put("simple", simple);
+                    .put("number", number).put("simple", simple).putOpt("url", url);
         }
 
         static Item from(JSONObject o) throws JSONException {
@@ -33,6 +37,7 @@ final class Clones {
             i.label = o.getString("label");
             i.number = o.getInt("number");
             i.simple = o.optBoolean("simple");
+            i.url = o.has("url") ? o.getString("url") : null;
             return i;
         }
     }
@@ -95,6 +100,10 @@ final class Clones {
     }
 
     static boolean needsUpdate(Context c, Item i) {
+        if (i.url != null) {
+            PackageInfo web = installed(c.getPackageManager(), i.clone);
+            return web != null && web.versionCode < WebCopy.VERSION;
+        }
         PackageInfo copy = installed(c.getPackageManager(), i.clone), source = installed(c.getPackageManager(), i.original);
         return copy != null && source != null && source.versionCode > copy.versionCode;
     }

@@ -20,6 +20,7 @@ import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -36,6 +37,7 @@ import app.myclones.R;
 
 /** Lists the phone's apps so one can be chosen. */
 public final class PickActivity extends Activity {
+    /** name is null for the row that asks for any website. */
     private static final class App {
         String name, label;
     }
@@ -53,7 +55,9 @@ public final class PickActivity extends Activity {
         list.setAdapter(rows);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int at, long id) {
-                ask(shown.get(at));
+                App a = shown.get(at);
+                if (a.name == null) askWeb(a);
+                else ask(a);
             }
         });
         ((EditText) findViewById(R.id.search)).addTextChangedListener(new TextWatcher() {
@@ -101,6 +105,9 @@ public final class PickActivity extends Activity {
                 return order.compare(a.label, b.label);
             }
         });
+        App website = new App();
+        website.label = "A website";
+        out.add(0, website);
         return out;
     }
 
@@ -120,16 +127,70 @@ public final class PickActivity extends Activity {
             text = "WhatsApp can suspend accounts used in changed copies of its app. "
                     + "Samsung's Dual Messenger, in Settings, is the safer way to run a second WhatsApp.";
         }
+        if (a.name.equals("com.anthropic.claude")) {
+            text = "Claude checks with Google Play when you sign in with email or Google, and a copy of the app doesn't pass. "
+                    + "A company sign-in can still work. For a Gmail or other personal account, choose Web copy.";
+        }
         final EditText field = nameField(this, a.label + " " + Clones.nextNumber(this, a.name));
         new AlertDialog.Builder(this).setTitle("Copy " + a.label).setMessage(text).setView(padded(this, field))
                 .setPositiveButton("Make copy", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         String s = field.getText().toString().trim();
-                        setResult(RESULT_OK, new Intent().putExtra("original", a.name).putExtra("label", s.length() == 0 ? a.label : s));
-                        finish();
+                        done(a.name, s.length() == 0 ? a.label : s, null);
+                    }
+                })
+                .setNeutralButton("Web copy", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        askWeb(a);
                     }
                 })
                 .setNegativeButton("Cancel", null).show();
+    }
+
+    private void done(String original, String label, String url) {
+        setResult(RESULT_OK, new Intent().putExtra("original", original).putExtra("label", label).putExtra("url", url));
+        finish();
+    }
+
+    /** A web copy: the website instead of the app, in a small app of its own. */
+    private void askWeb(final App a) {
+        String site = a.name == null ? null : Links.website(this, a.name);
+        final EditText name = nameField(this, a.name == null ? "" : a.label + " " + Clones.nextNumber(this, a.name));
+        name.setHint("Name");
+        final EditText address = new EditText(this);
+        address.setSingleLine(true);
+        address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        address.setHint("Address, such as example.com");
+        address.setContentDescription("Web address");
+        address.setText(site == null ? "" : site);
+        LinearLayout fields = new LinearLayout(this);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        fields.addView(name);
+        fields.addView(address);
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(a.name == null ? "Copy a website" : "Web copy of " + a.label)
+                .setMessage("Opens the website full screen with its own login. You can make as many as you like. "
+                        + "There are no notifications, and Google sign-in buttons don't work, so sign in with an email address.")
+                .setView(padded(this, fields))
+                .setPositiveButton("Make copy", null)
+                .setNegativeButton("Cancel", null).show();
+        // Set here so that a mistake keeps the dialog open.
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String url = WebAddress.clean(address.getText().toString());
+                if (url == null) {
+                    address.setError("Enter an address like example.com");
+                    return;
+                }
+                String host = WebAddress.host(url);
+                if (WebAddress.google(host)) {
+                    address.setError("Google doesn't allow signing in to its sites this way");
+                    return;
+                }
+                String s = name.getText().toString().trim();
+                dialog.dismiss();
+                done(a.name == null ? "site:" + host : a.name, s.length() == 0 ? host : s, url);
+            }
+        });
     }
 
     static EditText nameField(Context c, String text) {
@@ -167,6 +228,11 @@ public final class PickActivity extends Activity {
             View v = old != null ? old : getLayoutInflater().inflate(R.layout.row, parent, false);
             App a = shown.get(p);
             ((TextView) v.findViewById(R.id.name)).setText(a.label);
+            ImageView icon = (ImageView) v.findViewById(R.id.icon);
+            if (a.name == null) {
+                icon.setImageResource(R.drawable.globe);
+                return v;
+            }
             Drawable d = icons.get(a.name);
             if (d == null) {
                 try {
@@ -176,7 +242,7 @@ public final class PickActivity extends Activity {
                 }
                 icons.put(a.name, d);
             }
-            ((ImageView) v.findViewById(R.id.icon)).setImageDrawable(d);
+            icon.setImageDrawable(d);
             return v;
         }
     }

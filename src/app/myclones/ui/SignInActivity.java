@@ -15,6 +15,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import java.util.List;
+
 import app.myclones.R;
 import app.myclones.engine.LinkHelper;
 
@@ -95,12 +97,14 @@ public final class SignInActivity extends Activity {
         for (Clones.Item i : Clones.all(this)) if (i.original.equals(original)) linksOff(steps, i.clone, i.label, false);
 
         Links.State mine = Links.read(this, helper);
+        List<String> missing = Links.missing(Links.read(this, original), mine);
         step(steps, true, "Turn on links in " + helperName, mine != null && mine.addresses == 0
                         ? "Nothing to switch on here. When Android asks which app to open, choose " + helperName + " and Always."
-                        : "Turn on Open supported links, tap Add link, and tick every web address. "
+                        : "Turn on Open supported links, then tap Supported web addresses (some phones say Add link) and turn on "
+                        + (missing.isEmpty() ? "the web address. " : join(missing) + ". ")
                         + "If Android ever asks which app to open, choose " + helperName + " and Always.",
-                mine == null || mine.addresses == 0 ? null : !mine.takesLinks() ? "no address is ticked yet"
-                        : mine.active == mine.addresses ? "Done" : mine.active + " of " + mine.addresses + " addresses are ticked",
+                mine == null || mine.addresses == 0 ? null : !mine.allowed ? "the main switch is off"
+                        : mine.active == 0 ? "no address is on yet" : missing.isEmpty() ? "Done" : join(missing) + " is still off",
                 "Open setting", settings(helper));
 
         summary();
@@ -134,6 +138,12 @@ public final class SignInActivity extends Activity {
                         paste();
                     }
                 });
+    }
+
+    private static String join(List<String> names) {
+        StringBuilder b = new StringBuilder();
+        for (String s : names) b.append(b.length() == 0 ? "" : ", ").append(s);
+        return b.toString();
     }
 
     /** Says at the top whether a sign-in will already come back to the right place. */

@@ -9,6 +9,11 @@ Makes independent copies of apps on an Android phone (Android 10 or newer; writt
 
 Nothing is added to the app and no check is bypassed. Apps that ask not to be cloned (REQUIRE_SECURE_ENV) are refused.
 
+## Web copies
+Some apps check with Google Play when you sign in, and a copy of the app can't pass. A web copy opens the app's website instead. Each one is a small app of its own, so Android keeps its login apart from the others. My Clones fills in a template (`web`) with the name, address and numbered icon.
+
+Only web copies can use the internet; My Clones itself still can't. They have no notifications, and Google's sign-in button doesn't work in them.
+
 ## Sign-in links
 Android ties each web link to one installed app. For an app with copies, My Clones can install a tiny link helper that answers the same links and passes them back to My Clones, which opens them in the right copy. With usage access it looks at which app was used last; otherwise it uses the copy last opened from the grid, or asks.
 
@@ -30,4 +35,5 @@ The signing key is not in this repository. An app signed with a different key ca
 - `src/app/myclones/engine`: the cloning engine, plain Java
 - `src/app/myclones/ui`: the phone app
 - `link`: the link helper's only screen
+- `web`: the web copy template
 - `test`: tools that run the engine on a computer and compare a copy with its original

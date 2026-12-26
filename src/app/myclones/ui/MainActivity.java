@@ -119,6 +119,7 @@ public final class MainActivity extends Activity {
             Clones.Item i = new Clones.Item();
             i.original = data.getStringExtra("original");
             i.label = data.getStringExtra("label");
+            i.url = data.getStringExtra("url");
             i.number = Clones.nextNumber(this, i.original);
             start(i);
         } else if (request == ALLOW && mayInstall()) {
@@ -152,20 +153,23 @@ public final class MainActivity extends Activity {
         c.number = i.number;
         c.label = label;
         c.simple = simple;
+        c.url = i.url;
         return c;
     }
 
     private void menu(final Clones.Item i) {
-        final boolean source = Clones.installed(getPackageManager(), i.original) != null;
+        final boolean hasApp = Clones.installed(getPackageManager(), i.original) != null, source = hasApp || i.url != null;
         final List<String> names = new ArrayList<String>();
         final List<Runnable> actions = new ArrayList<Runnable>();
-        names.add("Sign-in help");
-        actions.add(new Runnable() {
-            @Override public void run() {
-                startActivity(new Intent(MainActivity.this, SignInActivity.class).putExtra("clone", i.clone)
-                        .putExtra("original", i.original).putExtra("label", i.label));
-            }
-        });
+        if (hasApp) {
+            names.add("Sign-in help");
+            actions.add(new Runnable() {
+                @Override public void run() {
+                    startActivity(new Intent(MainActivity.this, SignInActivity.class).putExtra("clone", i.clone)
+                            .putExtra("original", i.original).putExtra("label", i.label));
+                }
+            });
+        }
         if (source) {
             names.add(Clones.needsUpdate(this, i) ? "Update" : "Rebuild");
             actions.add(new Runnable() {
@@ -179,12 +183,14 @@ public final class MainActivity extends Activity {
                     rename(i);
                 }
             });
-            names.add(i.simple ? "Use normal mode" : "Try simple mode");
-            actions.add(new Runnable() {
-                @Override public void run() {
-                    simple(i);
-                }
-            });
+            if (i.url == null) {
+                names.add(i.simple ? "Use normal mode" : "Try simple mode");
+                actions.add(new Runnable() {
+                    @Override public void run() {
+                        simple(i);
+                    }
+                });
+            }
         }
         names.add("App info");
         actions.add(new Runnable() {
@@ -278,7 +284,7 @@ public final class MainActivity extends Activity {
                 icon.setImageDrawable(getPackageManager().getDefaultActivityIcon());
             }
             boolean update = Clones.needsUpdate(MainActivity.this, i);
-            number.setVisibility(View.VISIBLE);
+            number.setVisibility(i.url == null ? View.VISIBLE : View.GONE); // a web copy's icon already shows its number
             number.setText(String.valueOf(i.number));
             name.setText(i.label);
             v.setContentDescription(i.label + (update ? ", update available" : ""));

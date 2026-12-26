@@ -18,6 +18,7 @@ import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -28,6 +29,7 @@ import java.util.List;
 import app.myclones.engine.CloneEngine;
 import app.myclones.engine.LinkHelper;
 import app.myclones.engine.Signer;
+import app.myclones.engine.WebCopy;
 
 /** Makes and updates copies one at a time, and hands the finished files to Android's installer. */
 final class Cloner {
@@ -123,6 +125,10 @@ final class Cloner {
     }
 
     private void build(final Clones.Item item, final String doing) throws Exception {
+        if (item.url != null) {
+            buildWeb(item, doing);
+            return;
+        }
         PackageManager pm = context.getPackageManager();
         ApplicationInfo source;
         try {
@@ -174,22 +180,54 @@ final class Cloner {
         }
     }
 
+    private byte[] asset(String name) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        InputStream in = context.getAssets().open(name);
+        try {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } finally {
+            in.close();
+        }
+        return out.toByteArray();
+    }
+
+    private void buildWeb(Clones.Item item, String doing) throws Exception {
+        File dir = new File(context.getCacheDir(), "work");
+        clear(dir);
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("No room for temporary files");
+        try {
+            File template = new File(dir, "template.apk"), out = new File(dir, "0.apk");
+            FileOutputStream fo = new FileOutputStream(template);
+            try {
+                fo.write(asset("web.apk"));
+            } finally {
+                fo.close();
+            }
+            Clones.Item done = new Clones.Item();
+            done.clone = item.clone != null ? item.clone : WebCopy.PREFIX + "x" + Long.toHexString(System.currentTimeMillis());
+            done.original = item.original;
+            done.label = item.label;
+            done.number = item.number;
+            done.url = item.url;
+            WebCopy.make(template, out, done.clone, item.label, item.url, Icons.back(context, item.original, item.label),
+                    Icons.front(context, item.number), Signer.loadOrCreate(new File(context.getFilesDir(), "clone-signing.key")));
+            List<File> files = new ArrayList<File>();
+            files.add(out);
+            install(done, files, doing);
+        } finally {
+            clear(dir);
+        }
+    }
+
     /** Makes the small app that receives an app's links; see LinkHelper. */
     private void buildHelper(Clones.Item item, List<File> apks, File dir, String original, Resources resources, String doing) throws Exception {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("No room for temporary files");
         File out = new File(dir, "0.apk");
-        ByteArrayOutputStream code = new ByteArrayOutputStream();
-        InputStream in = context.getAssets().open("link.dex");
-        try {
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) code.write(buf, 0, n);
-        } finally {
-            in.close();
-        }
         int version = Math.max(1, Clones.installed(context.getPackageManager(), original).versionCode);
         try {
-            int filters = LinkHelper.make(apks, code.toByteArray(), original, item.label, version, out, new Phone(context, resources) {
+            int filters = LinkHelper.make(apks, asset("link.dex"), original, item.label, version, out, new Phone(context, resources) {
                 @Override public void progress(int p) {
                 }
             }, Signer.loadOrCreate(new File(context.getFilesDir(), "clone-signing.key")));
