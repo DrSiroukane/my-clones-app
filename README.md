@@ -1,26 +1,21 @@
 # My Clones
 
-Makes independent copies of apps on an Android phone (Android 10 or newer; written for Galaxy S24+, Android 17). No ads, no internet permission.
+Keeps several logins of the same website side by side on an Android phone (Android 10 or newer; written for Galaxy S24+). Each copy opens full screen from the grid and has its own login. Everything stays inside this one app: nothing else is installed, and uninstalling My Clones removes every copy with it.
 
-## How a copy is made
-1. The app's own install files are read from the phone.
-2. Everything Android requires to be unique is renamed: package, content providers, own permissions, account type.
-3. The files are signed with a key created on the phone, and Android's normal installer installs them.
-
-Nothing is added to the app and no check is bypassed. Apps that ask not to be cloned (REQUIRE_SECURE_ENV) are refused.
-
-## Web copies
-Some apps check with Google Play when you sign in, and a copy of the app can't pass. A web copy opens the app's website instead. Each one is a small app of its own, so Android keeps its login apart from the others. My Clones fills in a template (`web`) with the name, address and numbered icon.
-
-Only web copies can use the internet; My Clones itself still can't. They have no notifications, and Google's sign-in button doesn't work in them.
-
-## Sign-in links
-Android ties each web link to one installed app. For an app with copies, My Clones can install a tiny link helper that answers the same links and passes them back to My Clones, which opens them in the right copy. With usage access it looks at which app was used last; otherwise it uses the copy last opened from the grid, or asks.
+No ads, no tracking. The only permission is internet access.
 
 ## Install
 Download [MyClones.apk](https://github.com/DrSiroukane/my-clones-app/raw/main/MyClones.apk) on the phone and open it. A newer version installs over the old one, and the copies stay.
 
-Uninstalling My Clones deletes the key that signs the copies. Existing copies keep working but can't be updated.
+## Good to know
+- Google's "Continue with Google" button doesn't work inside other apps. Sign in with an email address instead.
+- For an email sign-in link, touch and hold the button in the email, copy the link, and paste it into the copy. The share menu's "Open in a copy" does the same.
+- Copies show the website, so there are no notifications.
+- Logins aren't included in backups or moved to a new phone.
+- There is room for 30 copies.
+
+## How it works
+Android's web view keeps one login per process. The app declares 30 separate processes (`Slots.java` and the manifest), and `SpaceActivity` points each one at the folder of its own copy before any page loads. If that fails, the copy doesn't open, so logins can't mix.
 
 ## Build
 On Ubuntu 24.04, install the packages listed in `build.sh` and download [bundletool](https://github.com/google/bundletool/releases). Then:
@@ -31,9 +26,7 @@ BUNDLETOOL=/path/to/bundletool-all.jar KEYSTORE=/path/to/release.jks KEYSTORE_PA
 
 The signing key is not in this repository. An app signed with a different key can't update an installed My Clones.
 
-## Code
-- `src/app/myclones/engine`: the cloning engine, plain Java
-- `src/app/myclones/ui`: the phone app
-- `link`: the link helper's only screen
-- `web`: the web copy template
-- `test`: tools that run the engine on a computer and compare a copy with its original
+`test` checks the rules that don't need a phone. It needs a real `org.json` (Ubuntu's `libandroid-json-org-java`) on the class path, ahead of `android.jar`.
+
+## Versions before 2.0
+They copied whole apps and installed each copy separately. That code is in the history, up to commit f195225.

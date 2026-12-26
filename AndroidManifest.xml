@@ -1,51 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.myclones"
-    android:versionCode="5"
-    android:versionName="1.4">
+    android:versionCode="6"
+    android:versionName="2.0">
 
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
 
-    <!-- See the apps on this phone, install the copies, and offer to remove them. No internet access. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- Only works after the person turns it on in Settings; used to send a sign-in back to the right copy. -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Only to show the Claude app's icon when it is installed. -->
+    <queries>
+        <package android:name="com.anthropic.claude" />
+    </queries>
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/no_transfer"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:largeHeap="true"
         android:supportsRtl="true"
-        android:theme="@style/App">
+        android:theme="@style/App"
+        android:usesCleartextTraffic="false">
 
         <activity
-            android:name="app.myclones.ui.MainActivity"
+            android:name="app.myclones.MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
+        <!-- "Open in a copy" in the share menu. -->
         <activity
-            android:name="app.myclones.ui.PickActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name="app.myclones.ui.SignInActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density"
-            android:exported="false" />
-
-        <activity
-            android:name="app.myclones.ui.SendLinkActivity"
+            android:name="app.myclones.SendLinkActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/send_link"
@@ -58,16 +48,96 @@
             </intent-filter>
         </activity>
 
-        <!-- Called by the link helpers this app makes. -->
-        <activity
-            android:name="app.myclones.ui.RouteActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:taskAffinity=""
-            android:theme="@style/Clear" />
-
-        <receiver
-            android:name="app.myclones.ui.InstallReceiver"
-            android:exported="false" />
+        <!-- The copies. Each runs in a process of its own; see Slots.java. -->
+        <activity android:name="app.myclones.Slots$S1" android:process=":s1" android:taskAffinity="app.myclones.s1"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S2" android:process=":s2" android:taskAffinity="app.myclones.s2"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S3" android:process=":s3" android:taskAffinity="app.myclones.s3"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S4" android:process=":s4" android:taskAffinity="app.myclones.s4"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S5" android:process=":s5" android:taskAffinity="app.myclones.s5"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S6" android:process=":s6" android:taskAffinity="app.myclones.s6"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S7" android:process=":s7" android:taskAffinity="app.myclones.s7"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S8" android:process=":s8" android:taskAffinity="app.myclones.s8"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S9" android:process=":s9" android:taskAffinity="app.myclones.s9"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S10" android:process=":s10" android:taskAffinity="app.myclones.s10"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S11" android:process=":s11" android:taskAffinity="app.myclones.s11"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S12" android:process=":s12" android:taskAffinity="app.myclones.s12"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S13" android:process=":s13" android:taskAffinity="app.myclones.s13"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S14" android:process=":s14" android:taskAffinity="app.myclones.s14"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S15" android:process=":s15" android:taskAffinity="app.myclones.s15"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S16" android:process=":s16" android:taskAffinity="app.myclones.s16"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S17" android:process=":s17" android:taskAffinity="app.myclones.s17"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S18" android:process=":s18" android:taskAffinity="app.myclones.s18"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S19" android:process=":s19" android:taskAffinity="app.myclones.s19"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S20" android:process=":s20" android:taskAffinity="app.myclones.s20"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S21" android:process=":s21" android:taskAffinity="app.myclones.s21"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S22" android:process=":s22" android:taskAffinity="app.myclones.s22"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S23" android:process=":s23" android:taskAffinity="app.myclones.s23"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S24" android:process=":s24" android:taskAffinity="app.myclones.s24"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S25" android:process=":s25" android:taskAffinity="app.myclones.s25"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S26" android:process=":s26" android:taskAffinity="app.myclones.s26"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S27" android:process=":s27" android:taskAffinity="app.myclones.s27"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S28" android:process=":s28" android:taskAffinity="app.myclones.s28"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S29" android:process=":s29" android:taskAffinity="app.myclones.s29"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="app.myclones.Slots$S30" android:process=":s30" android:taskAffinity="app.myclones.s30"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode"
+            android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

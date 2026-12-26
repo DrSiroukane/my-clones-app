@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page">#EEF2F1</color>
+    <color name="web">#FAF9F5</color>
     <color name="card">#FFFFFF</color>
     <color name="ink">#14231F</color>
     <color name="ink_soft">#55665F</color>
     <color name="line">#A9B8B2</color>
     <color name="accent">#0B7A5E</color>
-    <color name="todo">#9A4B00</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="press">#1F0B7A5E</color>
     <color name="icon_back">#0B5E4A</color>
